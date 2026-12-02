@@ -35,12 +35,16 @@ namespace Flappybird
             Fill = new SolidColorBrush(Color.FromArgb(150, 200, 200, 200))
         };
 
-        List<Rectangle> pipes = new List<Rectangle>();
+        List<Rectangle> pipeTops = new List<Rectangle>();
+        List<Rectangle> pipeBottoms = new List<Rectangle>();
+
+        private int start_gap = 800;
 
         private List<String> levels = new List<string> { "normál", "esős", "ködös" };
         public MainWindow()
         {
             InitializeComponent();
+            Pipe_Generate();
             timer = new DispatcherTimer();
             timer.Interval = TimeSpan.FromMilliseconds(20);
             timer.Tick += Timer_Tick;
@@ -71,8 +75,8 @@ namespace Flappybird
         private void Timer_Tick(object? sender, EventArgs e)
         {
             BirdGravity();
+          
             Pipe_Move();
-            Pipe_Generate();
             Death();
 
 
@@ -120,29 +124,41 @@ namespace Flappybird
                     Height = 250,
                     Fill = Brushes.Green
                 };
-                Canvas.SetLeft(pipeTop, 800);
-                Canvas.SetTop(pipeTop, 0);
-                Canvas.SetLeft(pipeBottom, 800);
-                Canvas.SetTop(pipeBottom, 400);
-                pipes.Add(pipeTop);
-                pipes.Add(pipeBottom);
+ 
+                pipeTops.Add(pipeTop);
+                pipeBottoms.Add(pipeBottom);
                 GameCanvas.Children.Add(pipeTop);
                 GameCanvas.Children.Add(pipeBottom);
+
+                
+            }
+
+            for (int i = 0; i < 3; i++)
+            {
+                int randTop = r.Next(-250, -100);
+                Canvas.SetLeft(pipeTops[i], start_gap);
+                Canvas.SetTop(pipeTops[i], randTop);
+                Canvas.SetLeft(pipeBottoms[i], start_gap);
+                Canvas.SetTop(pipeBottoms[i], randTop + 400);
+                start_gap += 300;
+
+
             }
 
             int hatarvonal = -50;
 
-            if (Canvas.GetLeft(PipeBottom) <= hatarvonal || Canvas.GetLeft(pipes[0]) <= hatarvonal)
+            if (Canvas.GetLeft(PipeBottom) <= hatarvonal)
             {
                 int alsoCsatornaPoz = r.Next(234, 350);
                 int felsoCsatornaPoz = alsoCsatornaPoz - 370;
                 Canvas.SetTop(PipeBottom, alsoCsatornaPoz);
                 Canvas.SetTop(PipeTop, felsoCsatornaPoz);
-                Canvas.SetLeft(PipeBottom, 800);
-                Canvas.SetLeft(PipeTop, 800);
+                Canvas.SetLeft(PipeBottom, 500);
+                Canvas.SetLeft(PipeTop, 500);
 
                 passed = false;
             }
+
         }
 
         private void Pipe_Move()
@@ -152,6 +168,22 @@ namespace Flappybird
             double aktualisBottomPoz = Canvas.GetLeft(PipeBottom);
             Canvas.SetLeft(PipeTop, aktualisTopPoz - pipeSpeed);
             Canvas.SetLeft(PipeBottom, aktualisBottomPoz - pipeSpeed);
+
+            for (int i = 0; i < pipeTops.Count; i++) {
+
+                double topKlonPoz = Canvas.GetLeft(pipeTops[i]);
+                double bottomKlonPoz = Canvas.GetLeft(pipeBottoms[i]);
+
+                Canvas.SetLeft(pipeTops[i], topKlonPoz - pipeSpeed);
+                Canvas.SetLeft(pipeBottoms[i], bottomKlonPoz - pipeSpeed);
+                if (topKlonPoz - pipeSpeed < 0)
+                {
+                    topKlonPoz = 800;
+                    bottomKlonPoz = 800;
+                    Canvas.SetLeft(pipeTops[i], topKlonPoz);
+                    Canvas.SetLeft(pipeBottoms[i], bottomKlonPoz);
+                }
+            }
 
 
             if (Canvas.GetLeft(PipeTop) + PipeTop.Width < Canvas.GetLeft(Bird) -90 && !passed)
