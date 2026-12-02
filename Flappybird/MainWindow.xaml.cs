@@ -88,6 +88,7 @@ namespace Flappybird
 
         private void Death()
         {
+            bool isdead = false;
             if (((Canvas.GetTop(Bird) < Canvas.GetTop(PipeTop) + PipeTop.Height || Canvas.GetTop(Bird) + Bird.Height < Canvas.GetLeft(PipeBottom)) && Canvas.GetLeft(Bird) + Bird.Width > Canvas.GetLeft(PipeTop) && Canvas.GetLeft(Bird) < Canvas.GetLeft(PipeTop) + PipeTop.Width)
                 || Canvas.GetTop(Bird) >= 404)
             {
@@ -104,6 +105,61 @@ namespace Flappybird
                 LevelsList.Opacity = 1;
 
                 GameCanvas.Children.Remove(fog);
+
+                isdead = true;
+            }
+
+
+            for (int i = 0; i < pipeTops.Count; i++) {
+                if (((Canvas.GetTop(Bird) < Canvas.GetTop(pipeTops[i]) + pipeTops[i].Height || Canvas.GetTop(Bird) + Bird.Height > Canvas.GetTop(pipeBottoms[i])) && Canvas.GetLeft(Bird) + Bird.Width > Canvas.GetLeft(pipeTops[i]) && Canvas.GetLeft(Bird) < Canvas.GetLeft(pipeTops[i]) + pipeTops[i].Width)
+        || Canvas.GetTop(Bird) >= 404)
+                {
+                    isdead = true;
+                    break;
+                    inGame = false;
+                    timer.Stop();
+                    MessageBox.Show("Game Over!");
+                    StartBtn.IsEnabled = true;
+
+                    Canvas.SetTop(Bird, 200);
+                    //Canvas.SetLeft(pipeBottoms[i], 800);
+                    //Canvas.SetLeft(pipeTops[i], 800);
+                   
+                    score = 0;
+                    Levels.Opacity = 1;
+                    LevelsList.Opacity = 1;
+
+                    GameCanvas.Children.Remove(pipeTops[i]);
+                    GameCanvas.Children.Remove(pipeBottoms[i]);
+                    GameCanvas.Children.Remove(fog);
+                }
+
+                if (isdead)
+                {
+                    inGame = false;
+                    timer.Stop();
+                    MessageBox.Show("Game Over!");
+                    StartBtn.IsEnabled = true;
+
+                    Canvas.SetTop(Bird, 200);
+                    Canvas.SetLeft(PipeBottom, 800);
+                    Canvas.SetLeft(PipeTop, 800);
+                    score = 0;
+                    ScoreText.Text = "Score: " + score;
+                    Levels.Opacity = 1;
+                    LevelsList.Opacity = 1;
+
+                    for (int k = 0; k < pipeTops.Count; k++)
+                    {
+                        GameCanvas.Children.Remove(pipeTops[k]);
+                        GameCanvas.Children.Remove(pipeBottoms[k]);
+                    }
+
+                    pipeTops.Clear();
+                    pipeBottoms.Clear();
+                    
+                    GameCanvas.Children.Remove(fog);
+                }
             }
 
         }
@@ -135,17 +191,17 @@ namespace Flappybird
 
             for (int i = 0; i < 3; i++)
             {
-                int randTop = r.Next(-250, -100);
+                int randTop = r.Next(-50, 0);
                 Canvas.SetLeft(pipeTops[i], start_gap);
                 Canvas.SetTop(pipeTops[i], randTop);
                 Canvas.SetLeft(pipeBottoms[i], start_gap);
-                Canvas.SetTop(pipeBottoms[i], randTop + 400);
+                Canvas.SetTop(pipeBottoms[i], randTop + 350);
                 start_gap += 300;
 
 
             }
 
-            int hatarvonal = -50;
+            int hatarvonal = -50; 
 
             if (Canvas.GetLeft(PipeBottom) <= hatarvonal)
             {
@@ -176,12 +232,19 @@ namespace Flappybird
 
                 Canvas.SetLeft(pipeTops[i], topKlonPoz - pipeSpeed);
                 Canvas.SetLeft(pipeBottoms[i], bottomKlonPoz - pipeSpeed);
-                if (topKlonPoz - pipeSpeed < 0)
+                if (topKlonPoz - pipeSpeed <= -50)
                 {
                     topKlonPoz = 800;
                     bottomKlonPoz = 800;
                     Canvas.SetLeft(pipeTops[i], topKlonPoz);
                     Canvas.SetLeft(pipeBottoms[i], bottomKlonPoz);
+                }
+
+                if (Canvas.GetLeft(pipeTops[i]) + pipeTops[i].Width < Canvas.GetLeft(Bird) - 90 && !passed)
+                {
+                    score += 1;
+                    ScoreText.Text = "Score: " + score;
+                    passed = true;
                 }
             }
 
