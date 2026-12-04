@@ -26,8 +26,6 @@ namespace Flappybird
 
         string selectedLevel;
 
-        private bool passed = false;
-
         private Rectangle fog = new Rectangle
         {
             Width = 0,
@@ -39,6 +37,10 @@ namespace Flappybird
         List<Rectangle> pipeBottoms = new List<Rectangle>();
 
         private int start_gap = 800;
+
+        private bool diedAlready = false;
+
+        List<bool> pipesPassed = new List<bool> { false, false, false };
 
         private List<String> levels = new List<string> { "normál", "esős", "ködös" };
         public MainWindow()
@@ -88,66 +90,21 @@ namespace Flappybird
 
         private void Death()
         {
-            bool isdead = false;
-            if (((Canvas.GetTop(Bird) < Canvas.GetTop(PipeTop) + PipeTop.Height || Canvas.GetTop(Bird) + Bird.Height < Canvas.GetLeft(PipeBottom)) && Canvas.GetLeft(Bird) + Bird.Width > Canvas.GetLeft(PipeTop) && Canvas.GetLeft(Bird) < Canvas.GetLeft(PipeTop) + PipeTop.Width)
-                || Canvas.GetTop(Bird) >= 404)
-            {
-                inGame = false;
-                timer.Stop();
-                MessageBox.Show("Game Over!");
-                StartBtn.IsEnabled = true;
-
-                Canvas.SetTop(Bird, 200);
-                Canvas.SetLeft(PipeBottom, 800);
-                Canvas.SetLeft(PipeTop, 800);
-                score = 0;
-                Levels.Opacity = 1;
-                LevelsList.Opacity = 1;
-
-                GameCanvas.Children.Remove(fog);
-
-                isdead = true;
-            }
-
 
             for (int i = 0; i < pipeTops.Count; i++) {
                 if (((Canvas.GetTop(Bird) < Canvas.GetTop(pipeTops[i]) + pipeTops[i].Height || Canvas.GetTop(Bird) + Bird.Height > Canvas.GetTop(pipeBottoms[i])) && Canvas.GetLeft(Bird) + Bird.Width > Canvas.GetLeft(pipeTops[i]) && Canvas.GetLeft(Bird) < Canvas.GetLeft(pipeTops[i]) + pipeTops[i].Width)
         || Canvas.GetTop(Bird) >= 404)
                 {
-                    isdead = true;
-                    break;
-                    inGame = false;
-                    timer.Stop();
-                    MessageBox.Show("Game Over!");
-                    StartBtn.IsEnabled = true;
 
                     Canvas.SetTop(Bird, 200);
-                    //Canvas.SetLeft(pipeBottoms[i], 800);
-                    //Canvas.SetLeft(pipeTops[i], 800);
-                   
-                    score = 0;
-                    Levels.Opacity = 1;
-                    LevelsList.Opacity = 1;
-
-                    GameCanvas.Children.Remove(pipeTops[i]);
-                    GameCanvas.Children.Remove(pipeBottoms[i]);
-                    GameCanvas.Children.Remove(fog);
-                }
-
-                if (isdead)
-                {
-                    inGame = false;
-                    timer.Stop();
-                    MessageBox.Show("Game Over!");
-                    StartBtn.IsEnabled = true;
-
-                    Canvas.SetTop(Bird, 200);
-                    Canvas.SetLeft(PipeBottom, 800);
-                    Canvas.SetLeft(PipeTop, 800);
+                    Canvas.SetLeft(pipeBottoms[i], 800);
+                    Canvas.SetLeft(pipeTops[i], 800);
                     score = 0;
                     ScoreText.Text = "Score: " + score;
                     Levels.Opacity = 1;
                     LevelsList.Opacity = 1;
+
+                    start_gap = 800;
 
                     for (int k = 0; k < pipeTops.Count; k++)
                     {
@@ -157,9 +114,16 @@ namespace Flappybird
 
                     pipeTops.Clear();
                     pipeBottoms.Clear();
-                    
+
                     GameCanvas.Children.Remove(fog);
+                    inGame = false;
+                    timer.Stop();
+                    MessageBox.Show("Game Over!");
+                    StartBtn.IsEnabled = true;
+
+                    diedAlready = true;
                 }
+
             }
 
         }
@@ -201,29 +165,11 @@ namespace Flappybird
 
             }
 
-            int hatarvonal = -50; 
-
-            if (Canvas.GetLeft(PipeBottom) <= hatarvonal)
-            {
-                int alsoCsatornaPoz = r.Next(234, 350);
-                int felsoCsatornaPoz = alsoCsatornaPoz - 370;
-                Canvas.SetTop(PipeBottom, alsoCsatornaPoz);
-                Canvas.SetTop(PipeTop, felsoCsatornaPoz);
-                Canvas.SetLeft(PipeBottom, 500);
-                Canvas.SetLeft(PipeTop, 500);
-
-                passed = false;
-            }
-
         }
 
         private void Pipe_Move()
         {
             double pipeSpeed = 8;
-            double aktualisTopPoz = Canvas.GetLeft(PipeTop);
-            double aktualisBottomPoz = Canvas.GetLeft(PipeBottom);
-            Canvas.SetLeft(PipeTop, aktualisTopPoz - pipeSpeed);
-            Canvas.SetLeft(PipeBottom, aktualisBottomPoz - pipeSpeed);
 
             for (int i = 0; i < pipeTops.Count; i++) {
 
@@ -232,28 +178,21 @@ namespace Flappybird
 
                 Canvas.SetLeft(pipeTops[i], topKlonPoz - pipeSpeed);
                 Canvas.SetLeft(pipeBottoms[i], bottomKlonPoz - pipeSpeed);
-                if (topKlonPoz - pipeSpeed <= -50)
+                if (topKlonPoz <= -50)
                 {
                     topKlonPoz = 800;
                     bottomKlonPoz = 800;
                     Canvas.SetLeft(pipeTops[i], topKlonPoz);
                     Canvas.SetLeft(pipeBottoms[i], bottomKlonPoz);
+                    pipesPassed[i] = false;
                 }
 
-                if (Canvas.GetLeft(pipeTops[i]) + pipeTops[i].Width < Canvas.GetLeft(Bird) - 90 && !passed)
+                if (Canvas.GetLeft(pipeTops[i]) + pipeTops[i].Width < Canvas.GetLeft(Bird) - 90 && !pipesPassed[i])
                 {
                     score += 1;
                     ScoreText.Text = "Score: " + score;
-                    passed = true;
+                    pipesPassed[i] = true;
                 }
-            }
-
-
-            if (Canvas.GetLeft(PipeTop) + PipeTop.Width < Canvas.GetLeft(Bird) -90 && !passed)
-            {
-                score += 1;
-                ScoreText.Text = "Score: " + score;
-                passed = true;
             }
         }
 
@@ -272,12 +211,18 @@ namespace Flappybird
                 selectedLevel = LevelsList.SelectedItem.ToString();
                 MessageBox.Show($"Selected Level: {selectedLevel}");
                 inGame = true;
+
                 score = 0;
                 ScoreText.Text = "Score: 0";
                 timer.Start();
                 StartBtn.IsEnabled = false;
                 Levels.Opacity = 0;
                 LevelsList.Opacity = 0;
+
+                if (diedAlready)
+                {
+                    Pipe_Generate(); 
+                }
 
                 if (selectedLevel == "esős")
                 {
